@@ -9,17 +9,17 @@ from jarvis.security.permissions import PermissionManager, ToolPermissionError
 
 def test_crypto_roundtrip_and_tamper_detection():
     key = crypto.random_key(32)
-    sealed = crypto.encrypt(b"jarvis channel", key, aad=b"ws")
-    assert crypto.decrypt(sealed, key, aad=b"ws") == b"jarvis channel"
+    sealed = crypto.encrypt(key, b"jarvis channel", aad=b"ws")
+    assert crypto.decrypt(key, sealed, aad=b"ws") == b"jarvis channel"
     with pytest.raises(Exception):
-        crypto.decrypt(sealed, crypto.random_key(32), aad=b"ws")
-    tampered = bytearray(sealed)
-    tampered[-1] ^= 0xFF
+        crypto.decrypt(crypto.random_key(32), sealed, aad=b"ws")
+    tampered = dict(sealed)
+    tampered["ciphertext"] = crypto.b64e(b"\x00" * len(crypto.b64d(sealed["ciphertext"])))
     with pytest.raises(Exception):
-        crypto.decrypt(bytes(tampered), key, aad=b"ws")
+        crypto.decrypt(key, tampered, aad=b"ws")
     # different associated data must not open the box
     with pytest.raises(Exception):
-        crypto.decrypt(sealed, key, aad=b"other")
+        crypto.decrypt(key, sealed, aad=b"other")
 
 
 def test_json_helpers_and_fingerprint():

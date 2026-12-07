@@ -24,20 +24,20 @@ def jarvis_env(tmp_path, monkeypatch):
     monkeypatch.delenv("JARVIS_API_TOKEN", raising=False)
 
     from jarvis.config import get_settings_manager
-    from jarvis.memory.db import reset_database
-    from jarvis.security.secrets import reset_secret_store
+    from jarvis.memory.db import reset_databases
     from jarvis.server.state import reset_state
 
     import jarvis.config as config_module
+    import jarvis.security.secrets as secrets_module
 
     reset_state()
-    reset_database()
-    reset_secret_store()
+    reset_databases()
+    secrets_module._store = None
     config_module._manager = None
     yield get_settings_manager()
     reset_state()
-    reset_database()
-    reset_secret_store()
+    reset_databases()
+    secrets_module._store = None
     config_module._manager = None
 
 

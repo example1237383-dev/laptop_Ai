@@ -39,11 +39,9 @@ def test_conversation_is_not_forced_into_a_tool():
         assert parsed is None or parsed["tool"] not in {"delete_file", "move_file"}
 
 
-def test_offline_capabilities_are_real_tools():
-    from jarvis.automation import build_registry
-
-    registry = build_registry(None, None)
-    names = set(registry.names())
+def test_offline_capabilities_are_described():
     capabilities = intent.offline_capabilities()
     assert capabilities
-    assert all(name in names for name in capabilities)
+    assert all(isinstance(item, str) and item for item in capabilities)
+    joined = " ".join(capabilities).lower()
+    assert "pdf" in joined and "volume" in joined

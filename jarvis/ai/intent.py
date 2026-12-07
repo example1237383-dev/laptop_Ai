@@ -45,7 +45,9 @@ def parse(text: str, settings: Any = None, memory: Any = None) -> Optional[Dict[
         return {"control": "resume"}
 
     # ---------------------------------------------------------------- status
-    if re.search(r"\b(cpu|ram|memory|system) (usage|status|load)\b", msg) or re.fullmatch(
+    if re.search(r"\b(cpu|ram|memory|system) (usage|status|load)\b", msg) or re.search(
+        r"\bhow (much|many) (ram|memory|cpu)( cores?)?\b", msg
+    ) or re.fullmatch(
         r"(system status|how('| i)s my (pc|computer|system|machine)( doing| running)?|status report)", msg
     ):
         return {"tool": "system_stats", "args": {}}
@@ -129,7 +131,7 @@ def parse(text: str, settings: Any = None, memory: Any = None) -> Optional[Dict[
     if match:
         return {"tool": "open_folder", "args": {"path": _arg(match.group(1))}}
 
-    match = re.match(r"^(?:list|show)\s+(?:the\s+)?(?:files|contents)\s+(?:in|of)\s+(.+)$", msg)
+    match = re.match(r"^(?:list|show)\s+(?:the\s+|my\s+)?(?:files|contents)\s+(?:in|of)\s+(.+)$", msg)
     if match:
         return {"tool": "list_directory", "args": {"path": _arg(match.group(1))}}
 
