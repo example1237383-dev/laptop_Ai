@@ -1,4 +1,4 @@
-FROM python:3-alpine
+FROM python:3.12-alpine
 # The date keys the build cache so this layer installs today's OS fixes; AppJet keeps it current on deploy.
 RUN echo "os-refresh 2026-12-07" && apk upgrade --no-cache
 WORKDIR /app
@@ -14,4 +14,4 @@ EXPOSE 8000
 RUN mkdir -p /app /home/appjet && chown -R 10001:10001 /app /home/appjet
 ENV HOME=/home/appjet
 USER 10001:10001
-CMD uvicorn app:app --host 0.0.0.0 --port "$PORT"
+CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT}"]
