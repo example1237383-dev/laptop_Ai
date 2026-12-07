@@ -66,5 +66,12 @@ def database_path() -> Path:
 
 
 def web_dir() -> Path:
-    """Directory holding the built-in holographic UI (served by the API)."""
-    return Path(__file__).resolve().parent / "web"
+    """Directory holding the built-in holographic UI (served by the API).
+
+    The interface lives in ``jarvis/ui`` next to the package so that a
+    PyInstaller bundle can ship it as data (see ``jarvis.spec``).
+    """
+    bundled = Path(getattr(sys, "_MEIPASS", "")) / "jarvis" / "ui" if getattr(sys, "_MEIPASS", "") else None
+    if bundled and bundled.exists():
+        return bundled
+    return Path(__file__).resolve().parent / "ui"
