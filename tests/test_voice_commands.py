@@ -58,7 +58,7 @@ def test_sensitive_voice_command_asks_for_confirmation(state):
 def test_voice_command_is_audited(state):
     _run(state.voice_pipeline.handle_text("system status", speak=False))
     events = state.audit.recent(20)
-    assert any(event.get("action") == "voice_command" for event in events)
+    assert any(event.get("event") == "voice_command" for event in events)
 
 
 # ------------------------------------------------------------------- API path
