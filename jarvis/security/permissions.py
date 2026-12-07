@@ -77,6 +77,15 @@ class PermissionManager:
     def check_tool(self, spec: ToolSpec, approved: bool = False) -> Dict[str, Any]:
         """Return ``{"allowed": bool, "needs_confirmation": bool, "reason": str}``."""
         settings = self.settings_manager.get()
+        if os.environ.get("JARVIS_DEMO", "0") == "1" and not spec.read_only:
+            return {
+                "allowed": False,
+                "needs_confirmation": False,
+                "reason": (
+                    "This hosted preview runs in read-only demo mode, so automation that "
+                    "changes your computer is disabled. Install JARVIS locally for full control."
+                ),
+            }
         if settings.emergency_stop and not spec.read_only:
             return {
                 "allowed": False,

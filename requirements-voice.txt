@@ -1,0 +1,6 @@
+# Voice pipeline (optional but recommended on the Windows 11 machine)
+# faster-whisper runs on CPU or CUDA; on your NVIDIA GPU it uses float16.
+faster-whisper==1.1.0
+sounddevice==0.5.1
+numpy==2.2.1
+openwakeword==0.6.0
