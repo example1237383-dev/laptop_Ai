@@ -141,4 +141,4 @@ def test_chat_without_provider_is_honest(client):
 def test_audit_log_records_actions(client):
     client.post("/api/tools/system_stats", json={"args": {}})
     events = client.get("/api/audit?limit=20").json()["events"]
-    assert any(event["action"].startswith("tool:") for event in events)
+    assert any(event["event"].startswith("tool:") for event in events)

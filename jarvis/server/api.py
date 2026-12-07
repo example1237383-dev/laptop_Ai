@@ -219,6 +219,24 @@ async def chat(payload: ChatRequest) -> Dict[str, Any]:
 
 
 # ------------------------------------------------------------------------ memory
+_PRIORITIES = {"high": 1, "urgent": 1, "critical": 1, "normal": 2, "medium": 2, "low": 3}
+
+
+def _priority(value: str) -> int:
+    return _PRIORITIES.get(str(value or "").strip().lower(), 2)
+
+
+def _parse_dt(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    text = str(value).strip().replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 @router.get("/memory")
 async def memory_facts() -> Dict[str, Any]:
     return {"facts": _state().memory.facts(limit=200)}
@@ -237,32 +255,35 @@ async def forget(fact_id: str) -> Dict[str, Any]:
 
 @router.get("/reminders")
 async def reminders() -> Dict[str, Any]:
-    return {"reminders": _state().memory.reminders(limit=100)}
+    return {"reminders": _state().memory.reminders(include_done=True)}
 
 
 @router.post("/reminders")
 async def add_reminder(payload: ReminderRequest) -> Dict[str, Any]:
-    return {"reminder": _state().memory.add_reminder(payload.text, payload.due_at)}
+    return {"reminder": _state().memory.add_reminder(payload.text, _parse_dt(payload.due_at))}
 
 
 @router.post("/reminders/{reminder_id}/complete")
 async def complete_reminder(reminder_id: str) -> Dict[str, Any]:
-    return {"completed": _state().memory.complete_reminder(reminder_id)}
+    return {"completed": _state().memory.complete_reminder(int(reminder_id))}
 
 
 @router.get("/tasks")
 async def tasks() -> Dict[str, Any]:
-    return {"tasks": _state().memory.tasks(limit=200)}
+    return {"tasks": _state().memory.tasks()}
 
 
 @router.post("/tasks")
 async def add_task(payload: TaskRequest) -> Dict[str, Any]:
-    return {"task": _state().memory.add_task(payload.title, payload.due_at, payload.priority)}
+    notes = f"due {payload.due_at}" if payload.due_at else ""
+    return {"task": _state().memory.add_task(payload.title, notes, _priority(payload.priority))}
 
 
 @router.post("/tasks/{task_id}/{state_name}")
 async def set_task(task_id: str, state_name: str) -> Dict[str, Any]:
-    return {"task": _state().memory.set_task_status(task_id, state_name)}
+    status = "done" if state_name in {"done", "complete", "completed"} else state_name
+    changed = _state().memory.set_task_status(int(task_id), status)
+    return {"ok": changed, "task": {"id": int(task_id), "status": status}}
 
 
 # ---------------------------------------------------------------------- settings

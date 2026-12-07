@@ -39,6 +39,8 @@ def test_path_jail_rejects_escape(jarvis_env):
 
 def test_path_jail_blocks_protected_write(jarvis_env):
     permissions = PermissionManager(jarvis_env)
+    if sys.platform != "win32":
+        pytest.skip("protected system write roots are a Windows safety net")
     with pytest.raises(ToolPermissionError):
         permissions.resolve_path("C:\\Windows\\System32\\drivers\\etc\\hosts", mode="write")
 

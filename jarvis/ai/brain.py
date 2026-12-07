@@ -322,10 +322,12 @@ class JarvisBrain:
     async def status(self) -> Dict[str, Any]:
         settings = self.settings_manager.get()
         statuses = await self.router.statuses()
-        active = next((s.to_dict() for s in statuses if s.usable), None) if statuses else None
+        active = next(
+            (s.as_dict() for s in statuses if s.configured or s.online), None
+        ) if statuses else None
         return {
             "ai_mode": settings.ai_mode,
-            "providers": [s.to_dict() for s in statuses],
+            "providers": [s.as_dict() for s in statuses],
             "active": active,
             "online_capable": self.router.any_configured(),
             "emergency_stop": settings.emergency_stop,
