@@ -11,6 +11,9 @@ RUN python -m venv /opt/venv \
 # ---- runtime stage: same Alpine, only the finished virtualenv --------------
 FROM python:3.12-alpine
 RUN echo "os-refresh 2026-12-07" && apk upgrade --no-cache
+# The runtime ships the finished virtualenv, so the bundled bootstrap installer
+# (an unused, older pip wheel) is removed instead of being carried in the image.
+RUN rm -rf /usr/local/lib/python3.12/ensurepip/_bundled
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH" \
