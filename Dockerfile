@@ -6,6 +6,10 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt uvicorn
 COPY . .
 ENV PORT=8000
+ENV PYTHONUNBUFFERED=1
+# The hosted preview is a read-only demo: no file, app or system changes are allowed.
+# Remove this line only for a self-hosted instance you control.
+ENV JARVIS_DEMO=1
 EXPOSE 8000
 RUN mkdir -p /app /home/appjet && chown -R 10001:10001 /app /home/appjet
 ENV HOME=/home/appjet
