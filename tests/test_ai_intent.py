@@ -42,8 +42,8 @@ def test_conversation_is_not_forced_into_a_tool():
 def test_offline_capabilities_are_real_tools():
     from jarvis.automation import build_registry
 
-    names = {spec.name for spec in build_registry(None, None).list_specs()} if hasattr(build_registry(None, None), "list_specs") else set()
+    registry = build_registry(None, None)
+    names = set(registry.names())
     capabilities = intent.offline_capabilities()
     assert capabilities
-    if names:
-        assert all(name in names for name in capabilities)
+    assert all(name in names for name in capabilities)

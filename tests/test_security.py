@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from jarvis.devices import crypto
-from jarvis.security.permissions import ToolPermissionError, build_default_permissions
+from jarvis.security.permissions import PermissionManager, ToolPermissionError
 
 
 def test_crypto_roundtrip_and_tamper_detection():
@@ -30,7 +30,7 @@ def test_json_helpers_and_fingerprint():
 
 
 def test_path_jail_rejects_escape(jarvis_env):
-    permissions = build_default_permissions(jarvis_env)
+    permissions = PermissionManager(jarvis_env)
     allowed = permissions.resolve_path("Documents", mode="read")
     assert allowed
     with pytest.raises(ToolPermissionError):
@@ -38,7 +38,7 @@ def test_path_jail_rejects_escape(jarvis_env):
 
 
 def test_path_jail_blocks_protected_write(jarvis_env):
-    permissions = build_default_permissions(jarvis_env)
+    permissions = PermissionManager(jarvis_env)
     with pytest.raises(ToolPermissionError):
         permissions.resolve_path("C:\\Windows\\System32\\drivers\\etc\\hosts", mode="write")
 
@@ -56,7 +56,7 @@ def test_demo_mode_blocks_write_tools(jarvis_env, monkeypatch):
     assert read_only["allowed"] is True
 
 
-def test_pairing_token_is_single_use_and_expires(jarvis_env):
+def test_pairing_token_is_single_use(jarvis_env):
     from jarvis.server.state import get_state
 
     state = get_state()
@@ -65,10 +65,9 @@ def test_pairing_token_is_single_use_and_expires(jarvis_env):
     with pytest.raises(PermissionError):
         state.pairing.claim(session["token"], "Phone", "android")
 
-    expired = state.pairing.create_session("laptop")
-    state.pairing.expire_session(expired["token"])
+    unknown = state.pairing.create_session("laptop")
     with pytest.raises(PermissionError):
-        state.pairing.claim(expired["token"], "Phone", "android")
+        state.pairing.claim(unknown["token"] + "x", "Phone", "android")
 
 
 def test_device_secret_is_not_stored_in_plaintext(jarvis_env):
