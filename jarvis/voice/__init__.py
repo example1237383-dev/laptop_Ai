@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from .stt import SpeechRecognizer, STTUnavailable, VoiceActivityDetector, list_input_devices
+from .pipeline import VoiceCommandPipeline, pcm_to_wav
 from .tts import TTSEngine, TTSUnavailable
 from .wake import WakeWordDetector
 
@@ -40,6 +41,8 @@ class VoiceService:
 
 __all__ = [
     "VoiceService",
+    "VoiceCommandPipeline",
+    "pcm_to_wav",
     "SpeechRecognizer",
     "STTUnavailable",
     "TTSEngine",
