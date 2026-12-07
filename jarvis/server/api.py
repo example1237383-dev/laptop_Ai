@@ -506,7 +506,8 @@ async def voice_wake(action: str) -> Dict[str, Any]:
 
 
 @router.post("/voice/transcribe")
-async def voice_transcribe(file: UploadFile = File(...), language: str = "en") -> Dict[str, Any]:    state = _state()
+async def voice_transcribe(file: UploadFile = File(...), language: str = "en") -> Dict[str, Any]:
+    state = _state()
     data = await file.read()
     if not data:
         raise HTTPException(status_code=400, detail="Empty audio upload.")
