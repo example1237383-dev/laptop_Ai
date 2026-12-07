@@ -18,7 +18,7 @@ import json
 import sys
 import threading
 import urllib.request
-from typing import Optional
+from typing import Callable, Optional
 
 WINDOW_TITLE = "J.A.R.V.I.S"
 ACCENT = "#3fd0ff"
