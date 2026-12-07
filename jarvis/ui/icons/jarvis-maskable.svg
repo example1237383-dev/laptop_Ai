@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="JARVIS core maskable">
+  <defs>
+    <radialGradient id="glow2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9fe6ff" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#2ea8ff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#06142c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" fill="#04070f"/>
+  <circle cx="128" cy="128" r="96" fill="url(#glow2)"/>
+  <circle cx="128" cy="128" r="70" fill="none" stroke="#5fd0ff" stroke-width="4" stroke-dasharray="120 30" opacity="0.9"/>
+  <circle cx="128" cy="128" r="40" fill="none" stroke="#8fe8ff" stroke-width="3" opacity="0.7"/>
+  <circle cx="128" cy="128" r="20" fill="#cdf4ff"/>
+</svg>
