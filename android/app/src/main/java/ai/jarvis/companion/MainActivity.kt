@@ -4,7 +4,10 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -98,7 +101,7 @@ private fun JarvisApp() {
 
     DisposableEffect(store.isPaired) {
         client.listener = object : JarvisClient.Listener {
-            override fun onState(state: String) { this@JarvisApp.state = state }
+            override fun onState(newState: String) { state = newState }
             override fun onMessage(text: String, provider: String?, online: Boolean?) {
                 val meta = listOfNotNull(provider, online?.let { if (it) "online" else "offline" })
                     .joinToString(" • ")
@@ -120,10 +123,14 @@ private fun JarvisApp() {
         val contents = result.contents ?: return@rememberLauncherForActivityResult
         error = null
         // Pairing touches the network: keep it off the main thread.
+        // Pairing touches the network: keep it off the main thread, and marshal
+        // results back to the UI thread through a main-looper Handler (the
+        // composable has no Activity scope of its own).
+        val main = Handler(Looper.getMainLooper())
         Thread {
             runCatching { client.pair(contents, "${Build.MANUFACTURER} ${Build.MODEL}") }
                 .onSuccess {
-                    runOnUiThread {
+                    main.post {
                         paired = true
                         baseUrl = store.baseUrl
                         fingerprint = store.fingerprint
@@ -132,7 +139,7 @@ private fun JarvisApp() {
                     }
                 }
                 .onFailure { failure ->
-                    runOnUiThread { error = failure.message ?: "Pairing failed." }
+                    main.post { error = failure.message ?: "Pairing failed." }
                 }
         }.start()
     }
