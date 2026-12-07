@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04070f" />
+<meta name="description" content="JARVIS - personal AI assistant for your computer, with voice, automation, memory and an encrypted phone companion." />
+<title>JARVIS · Personal AI Assistant</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icons/jarvis.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/icons/jarvis.svg" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="app" id="app">
+  <aside class="rail">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">JARVIS</span>
+    </div>
+    <nav class="nav" aria-label="Main">
+      <button class="nav-btn active" data-screen="dashboard" type="button"><span class="ico">◎</span><span>Dashboard</span></button>
+      <button class="nav-btn" data-screen="chat" type="button"><span class="ico">◍</span><span>Chat</span></button>
+      <button class="nav-btn" data-screen="devices" type="button"><span class="ico">▤</span><span>Devices</span></button>
+      <button class="nav-btn" data-screen="automation" type="button"><span class="ico">⚙</span><span>Automation</span></button>
+      <button class="nav-btn" data-screen="settings" type="button"><span class="ico">☰</span><span>Settings</span></button>
+    </nav>
+    <div class="rail-foot">
+      <div class="dot-row"><span class="dot" id="rail-ai-dot"></span><span id="rail-ai">AI: checking</span></div>
+      <div class="dot-row"><span class="dot" id="rail-net-dot"></span><span id="rail-net">Net: checking</span></div>
+      <div class="dot-row"><span class="dot" id="rail-phone-dot"></span><span id="rail-phone">Phone: none</span></div>
+      <div class="rail-version" id="rail-version">v—</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="screen-title">Command Deck</h1>
+        <p id="screen-sub">Systems nominal. Awaiting your instruction.</p>
+      </div>
+      <div class="topbar-right">
+        <div class="chip" id="chip-ai"><span class="dot"></span><span id="chip-ai-text">AI</span></div>
+        <div class="chip" id="chip-online"><span class="dot"></span><span id="chip-online-text">net</span></div>
+        <div class="chip" id="chip-phone"><span class="dot"></span><span id="chip-phone-text">phone</span></div>
+        <div class="clock">
+          <strong id="clock-time">--:--</strong>
+          <span id="clock-date">—</span>
+        </div>
+        <button class="icon-btn" id="btn-mute" title="Mute microphone" type="button">🎙</button>
+        <button class="danger-btn" id="btn-emergency" type="button">STOP</button>
+      </div>
+    </header>
+
+    <div class="banner hidden" id="demo-banner">
+      <strong>Hosted preview:</strong> read-only demo mode — computer automation and file changes are disabled here.
+      Install JARVIS on your Windows 11 machine for full control.
+    </div>
+
+    <!-- ============================ DASHBOARD ============================ -->
+    <section class="screen active" id="screen-dashboard">
+      <div class="deck">
+        <div class="core-panel">
+          <div class="core-halo"></div>
+          <canvas id="reactor" width="520" height="520" aria-hidden="true"></canvas>
+          <div class="core-center">
+            <div class="core-label" id="core-state">STANDBY</div>
+            <div class="core-sub" id="core-provider">no provider</div>
+          </div>
+          <canvas id="viz" class="viz" width="520" height="90" aria-hidden="true"></canvas>
+          <div class="core-actions">
+            <button class="voice-btn" id="btn-wake" type="button">
+              <span class="ring"></span><span class="voice-btn-label">“Hey JARVIS”</span>
+            </button>
+            <button class="ghost-btn" id="btn-core-speak" type="button">Speak last reply</button>
+          </div>
+          <div class="wake-status" id="wake-status">Wake word idle</div>
+        </div>
+
+        <div class="side-cards">
+          <div class="card">
+            <div class="card-head"><h2>System</h2><span class="tag" id="sys-platform">—</span></div>
+            <div class="meter"><span>CPU</span><div class="bar"><i id="bar-cpu"></i></div><b id="val-cpu">0%</b></div>
+            <div class="meter"><span>RAM</span><div class="bar"><i id="bar-ram"></i></div><b id="val-ram">0%</b></div>
+            <div class="meter"><span>DISK</span><div class="bar"><i id="bar-disk"></i></div><b id="val-disk">0%</b></div>
+            <div class="kv"><span>Battery</span><b id="val-battery">—</b></div>
+            <div class="kv"><span>Storage free</span><b id="val-storage">—</b></div>
+            <div class="kv"><span>Internet</span><b id="val-internet">—</b></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>AI providers</h2><span class="tag" id="ai-mode-tag">auto</span></div>
+            <div id="provider-list" class="provider-list"></div>
+            <button class="ghost-btn wide" id="btn-ai-test" type="button">Run provider test</button>
+            <p class="hint" id="ai-test-result">Cloud providers need an API key; Ollama runs fully offline.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Quick actions</h2><span class="tag">safe</span></div>
+            <div class="quick-grid">
+              <button class="quick" data-quick="open_app" data-args='{"app":"notepad"}' type="button">Open Notepad</button>
+              <button class="quick" data-quick="open_url" data-args='{"url":"https://www.google.com"}' type="button">Open browser</button>
+              <button class="quick" data-quick="system_stats" type="button">System report</button>
+              <button class="quick" data-quick="screenshot" type="button">Screenshot</button>
+              <button class="quick" data-quick="plan_day" type="button">Plan my day</button>
+              <button class="quick" data-quick="list_tasks" type="button">My tasks</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card feed-card">
+        <div class="card-head"><h2>Live activity</h2><span class="tag" id="feed-count">0 events</span></div>
+        <ul class="feed" id="feed"></ul>
+      </div>
+    </section>
+
+    <!-- ============================== CHAT ============================== -->
+    <section class="screen" id="screen-chat">
+      <div class="chat-layout">
+        <aside class="chat-side">
+          <button class="ghost-btn wide" id="btn-new-chat" type="button">+ New conversation</button>
+          <div class="conv-list" id="conv-list"></div>
+        </aside>
+        <div class="chat-main">
+          <div class="messages" id="messages" aria-live="polite"></div>
+          <div class="composer">
+            <div class="composer-tools">
+              <button class="icon-btn" id="btn-mic" title="Push to talk" type="button">🎙</button>
+              <label class="switch"><input type="checkbox" id="toggle-speak" /><span>Speak replies</span></label>
+              <button class="ghost-btn sm" id="btn-stop" type="button">Stop</button>
+              <button class="ghost-btn sm" id="btn-clear" type="button">Clear</button>
+              <span class="hint" id="composer-hint">Enter to send · Shift+Enter for a new line</span>
+            </div>
+            <div class="composer-input">
+              <textarea id="chat-input" rows="2" placeholder="Say something to JARVIS…"></textarea>
+              <button class="send-btn" id="btn-send" type="button">Send</button>
+            </div>
+            <div class="hint" id="mic-status"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= DEVICES ============================ -->
+    <section class="screen" id="screen-devices">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Pair your phone</h2><span class="tag" id="pair-expiry">—</span></div>
+          <div class="pair-wrap">
+            <div class="qr-box"><img id="qr-img" alt="Pairing QR code" /></div>
+            <div class="pair-info">
+              <p>Open the JARVIS companion on Android (or this page on your phone) and scan this code.
+                 Pairing keys expire automatically and are stored encrypted.</p>
+              <div class="kv"><span>Pairing token</span><b id="pair-token">—</b></div>
+              <div class="kv"><span>LAN address</span><b id="pair-lan">—</b></div>
+              <div class="kv"><span>Channel</span><b>AES-256-GCM</b></div>
+              <button class="ghost-btn wide" id="btn-new-qr" type="button">Generate new QR</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Paired devices</h2><span class="tag" id="device-count">0</span></div>
+          <div id="device-list" class="device-list"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Send to phone</h2><span class="tag">shared folder</span></div>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="file-input" hidden />
+            <span>Drop a file here or click to choose</span>
+          </label>
+          <p class="hint" id="upload-status">Files are stored locally in your JARVIS shared folder.</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Transfers</h2><span class="tag" id="transfer-count">0</span></div>
+          <ul class="feed" id="transfer-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================== AUTOMATION =========================== -->
+    <section class="screen" id="screen-automation">
+      <div class="card">
+        <div class="card-head"><h2>Pending confirmations</h2><span class="tag" id="pending-count">0</span></div>
+        <div id="pending-list" class="pending-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Tool registry</h2>
+          <span class="tag" id="tool-count">0 tools</span>
+        </div>
+        <div class="tool-grid" id="tool-grid"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Activity log</h2><span class="tag">audit</span></div>
+          <ul class="feed tall" id="audit-list"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Safety controls</h2><span class="tag" id="safety-tag">armed</span></div>
+          <label class="switch"><input type="checkbox" id="toggle-confirm" /><span>Confirm sensitive actions</span></label>
+          <label class="switch"><input type="checkbox" id="toggle-voice" /><span>Voice responses</span></label>
+          <label class="switch"><input type="checkbox" id="toggle-wake" /><span>Wake word “Hey JARVIS”</span></label>
+          <label class="switch"><input type="checkbox" id="toggle-api-token" /><span>Require API token on LAN</span></label>
+          <div class="kv"><span>Emergency stop</span><b id="estop-state">off</b></div>
+          <button class="danger-btn wide" id="btn-estop" type="button">Engage emergency stop</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ SETTINGS ============================ -->
+    <section class="screen" id="screen-settings">
+      <div class="grid-2">
+        <form class="card" id="form-ai">
+          <div class="card-head"><h2>AI brain</h2><span class="tag">providers</span></div>
+          <label>Routing mode
+            <select id="set-ai-mode">
+              <option value="auto">Auto (cloud, then local)</option>
+              <option value="cloud">Cloud only</option>
+              <option value="local">Local only (Ollama)</option>
+              <option value="offline">Offline command engine</option>
+            </select>
+          </label>
+          <label>Gemini model <input id="set-gemini-model" placeholder="gemini-2.0-flash" /></label>
+          <label>Gemini API key <input id="set-gemini-key" type="password" autocomplete="off" placeholder="stored in OS vault" /></label>
+          <label>OpenAI-compatible base URL <input id="set-openai-base" placeholder="https://api.openai.com/v1" /></label>
+          <label>OpenAI-compatible model <input id="set-openai-model" placeholder="gpt-4o-mini" /></label>
+          <label>OpenAI-compatible API key <input id="set-openai-key" type="password" autocomplete="off" placeholder="stored in OS vault" /></label>
+          <label>Ollama URL <input id="set-ollama-url" placeholder="http://127.0.0.1:11434" /></label>
+          <label>Ollama model <input id="set-ollama-model" placeholder="llama3.2:3b" /></label>
+          <label>Language
+            <select id="set-language">
+              <option value="en-IN">English (India)</option>
+              <option value="en-GB">English (UK)</option>
+              <option value="en-US">English (US)</option>
+            </select>
+          </label>
+          <button class="primary-btn wide" type="submit">Save AI settings</button>
+        </form>
+
+        <form class="card" id="form-voice">
+          <div class="card-head"><h2>Voice &amp; personality</h2><span class="tag">JARVIS</span></div>
+          <label>Personality <textarea id="set-personality" rows="5"></textarea></label>
+          <label>Voice name <input id="set-voice-name" placeholder="system default" /></label>
+          <label>Voice rate <input id="set-voice-rate" type="number" step="0.1" min="0.5" max="2" /></label>
+          <label>Voice volume <input id="set-voice-volume" type="number" step="0.1" min="0" max="1" /></label>
+          <label>Wake word <input id="set-wake-word" placeholder="hey jarvis" /></label>
+          <label class="switch"><input type="checkbox" id="set-continuous" /><span>Continuous listening when enabled</span></label>
+          <button class="primary-btn wide" type="submit">Save voice settings</button>
+        </form>
+
+        <form class="card" id="form-security">
+          <div class="card-head"><h2>Security</h2><span class="tag">local first</span></div>
+          <label class="switch"><input type="checkbox" id="set-require-confirm" /><span>Ask before sensitive actions</span></label>
+          <label class="switch"><input type="checkbox" id="set-api-token" /><span>Require API token for LAN clients</span></label>
+          <label>API token <input id="set-api-token-value" type="password" autocomplete="off" placeholder="stored in OS vault" /></label>
+          <label>Authorised folders (one per line)
+            <textarea id="set-roots" rows="4" placeholder="C:\Users\you\Projects"></textarea>
+          </label>
+          <p class="hint">Files outside these folders are refused by the automation layer.</p>
+          <button class="primary-btn wide" type="submit">Save security settings</button>
+        </form>
+
+        <div class="card">
+          <div class="card-head"><h2>Runtime</h2><span class="tag" id="runtime-tag">—</span></div>
+          <div class="kv"><span>Version</span><b id="rt-version">—</b></div>
+          <div class="kv"><span>Platform</span><b id="rt-platform">—</b></div>
+          <div class="kv"><span>Python</span><b id="rt-python">—</b></div>
+          <div class="kv"><span>Uptime</span><b id="rt-uptime">—</b></div>
+          <div class="kv"><span>Demo mode</span><b id="rt-demo">—</b></div>
+          <div class="kv"><span>Conversations</span><b id="rt-conv">—</b></div>
+          <div class="kv"><span>Secret store</span><b id="rt-secrets">—</b></div>
+          <label class="switch"><input type="checkbox" id="set-autostart" /><span>Start JARVIS with Windows</span></label>
+          <button class="ghost-btn wide" id="btn-refresh-status" type="button">Refresh status</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
