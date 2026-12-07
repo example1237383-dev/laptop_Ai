@@ -117,6 +117,26 @@ def snapshot() -> Dict[str, Any]:
     return data
 
 
+def internet_online(timeout: float = 1.5) -> bool:
+    """Cheap reachability probe used by the dashboard and the AI router."""
+    import socket as _socket
+
+    for host, port in (("1.1.1.1", 443), ("8.8.8.8", 53)):
+        try:
+            with _socket.create_connection((host, port), timeout=timeout):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def collect_stats() -> Dict[str, Any]:
+    """Snapshot used by ``/api/status`` and ``/api/system``."""
+    data = snapshot()
+    data["internet"] = internet_online()
+    return data
+
+
 def _summary(data: Dict[str, Any]) -> str:
     parts = [f"CPU at {data.get('cpu_percent', 0)}%"]
     mem = data.get("memory") or {}
