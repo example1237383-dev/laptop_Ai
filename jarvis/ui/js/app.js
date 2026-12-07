@@ -542,6 +542,28 @@ function stopSpeaking() {
   if (reactor) reactor.setState(state.listening ? "listening" : "idle");
 }
 
+function showVoiceCommandResult(res) {
+  if (!res) return;
+  const transcript = (res.transcript || "").trim();
+  if (transcript) addMessage("user", transcript);
+  if (res.status === "empty") {
+    toast("No speech detected.", "warn");
+    return;
+  }
+  const reply = (res.reply || "").trim();
+  if (reply) {
+    addMessage("assistant", reply);
+    state.lastReply = reply;
+  }
+  if (res.tool) {
+    // Make it obvious a real laptop action ran, not a chat reply.
+    addMessage("system", `Action performed: ${res.tool} (${res.status})`);
+    if (typeof refreshStatus === "function") refreshStatus();
+  }
+  if (res.conversation_id) state.conversationId = res.conversation_id;
+  if ($("toggle-speak") && $("toggle-speak").checked && reply && !res.spoken) speak(reply);
+}
+
 function startBrowserRecognition() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return false;
@@ -612,10 +634,10 @@ async function startServerRecording() {
       if ($("mic-status")) $("mic-status").textContent = "transcribing…";
       try {
         const file = new File([blob], "voice.webm", { type: "audio/webm" });
-        const res = await api.upload("/api/voice/transcribe", file, "file");
-        const text = (res && (res.text || res.transcript)) || "";
-        if (text.trim()) sendMessage(text.trim());
-        else toast("No speech detected.", "warn");
+        // This endpoint transcribes AND performs the action (opens apps, reads
+        // files, reports system stats...) then returns the spoken reply.
+        const res = await api.upload("/api/voice/command", file, "file");
+        showVoiceCommandResult(res);
       } catch (err) {
         toast(`Server speech-to-text unavailable (${err.message}). Install requirements-voice.txt or use Chrome voice input.`, "warn");
       }
