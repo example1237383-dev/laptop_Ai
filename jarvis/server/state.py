@@ -25,6 +25,7 @@ from ..memory.store import MemoryStore
 from ..paths import transfers_dir
 from ..security.audit import AuditLog
 from ..voice import VoiceService
+from ..voice.pipeline import VoiceCommandPipeline
 
 
 class NotificationHub:
@@ -67,6 +68,12 @@ class AppState:
         self.pairing = PairingManager(self.db, self.settings_manager, self.audit)
         self.transfers = FileTransferManager(transfers_dir(), self.brain.permissions)
         self.voice = VoiceService(self.settings_manager)
+        # Speech -> brain -> real tool execution -> spoken reply.
+        self.voice_pipeline = VoiceCommandPipeline(
+            self.brain, self.voice, self.settings_manager, self.audit
+        )
+        # "Hey JARVIS" now actually records and runs a command.
+        self.voice.wake.on_wake = self.voice_pipeline.on_wake
         self.notifications = NotificationHub()
         self.started_at = time.time()
         # device_id -> websocket (set by the websocket layer)
