@@ -220,6 +220,51 @@ async def chat(payload: ChatRequest) -> Dict[str, Any]:
     return {"reply": reply, **done}
 
 
+# ------------------------------------------------------- voice -> real actions
+class VoiceCommandRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=8000)
+    conversation_id: Optional[str] = None
+    speak: bool = True
+
+
+@router.get("/voice/command/status")
+async def voice_command_status() -> Dict[str, Any]:
+    return _state().voice_pipeline.status()
+
+
+@router.post("/voice/command")
+async def voice_command(
+    file: UploadFile = File(...),
+    language: str = Query(default="en"),
+    conversation_id: Optional[str] = Query(default=None),
+    speak: bool = Query(default=True),
+) -> Dict[str, Any]:
+    """Transcribe a recorded clip and actually perform what was asked."""
+    state = _state()
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="The uploaded recording was empty.")
+    suffix = Path(file.filename or "audio.webm").suffix or ".webm"
+    try:
+        return await state.voice_pipeline.handle_audio(
+            data,
+            suffix=suffix,
+            language=language,
+            conversation_id=conversation_id,
+            speak=speak,
+        )
+    except STTUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/voice/command-text")
+async def voice_command_text(payload: VoiceCommandRequest) -> Dict[str, Any]:
+    """Run an already transcribed phrase (browser speech recognition, wake word)."""
+    return await _state().voice_pipeline.handle_text(
+        payload.text, conversation_id=payload.conversation_id, speak=payload.speak
+    )
+
+
 # ------------------------------------------------------------------------ memory
 _PRIORITIES = {"high": 1, "urgent": 1, "critical": 1, "normal": 2, "medium": 2, "low": 3}
 
@@ -461,8 +506,7 @@ async def voice_wake(action: str) -> Dict[str, Any]:
 
 
 @router.post("/voice/transcribe")
-async def voice_transcribe(file: UploadFile = File(...), language: str = "en") -> Dict[str, Any]:
-    state = _state()
+async def voice_transcribe(file: UploadFile = File(...), language: str = "en") -> Dict[str, Any]:    state = _state()
     data = await file.read()
     if not data:
         raise HTTPException(status_code=400, detail="Empty audio upload.")
