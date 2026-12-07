@@ -63,6 +63,7 @@ class AppState:
         self.brain = JarvisBrain(
             self.settings_manager, self.memory, self.audit, router=self.router
         )
+        self.brain.registry.bind(self.memory, self.router)
         self.pairing = PairingManager(self.db, self.settings_manager, self.audit)
         self.transfers = FileTransferManager(transfers_dir(), self.brain.permissions)
         self.voice = VoiceService(self.settings_manager)

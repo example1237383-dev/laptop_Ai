@@ -1,6 +1,8 @@
 """Security tests: permission gate, demo mode, path jail, crypto, pairing."""
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from jarvis.devices import crypto

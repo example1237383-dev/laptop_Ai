@@ -153,7 +153,9 @@ async def run_tool(name: str, payload: ToolRequest, request: Request) -> Dict[st
     token = request.headers.get("x-jarvis-token")
     if token:
         actor = "ui:token"
-    result = await state.brain.registry.execute(name, payload.args, actor=actor)
+    result = await state.brain.registry.execute(
+        name, payload.args, actor=actor, ctx=state.brain.ctx
+    )
     if result.get("status") not in {"ok", "needs_confirmation", "denied", "error"}:
         result["status"] = "ok"
     return result

@@ -43,9 +43,27 @@ class ToolRegistry:
     def __init__(self, permissions: PermissionManager, audit: Any) -> None:
         self.permissions = permissions
         self.audit = audit
+        self.memory: Any = None
+        self.router: Any = None
         self._tools: Dict[str, ToolSpec] = {}
         self._pending: Dict[str, PendingCall] = {}
         self._lock = asyncio.Lock()
+
+    def bind(self, memory: Any = None, router: Any = None) -> None:
+        """Attach optional services so direct execute() calls still get a context."""
+        if memory is not None:
+            self.memory = memory
+        if router is not None:
+            self.router = router
+
+    def _default_ctx(self) -> "ToolContext":
+        return ToolContext(
+            settings_manager=self.permissions.settings_manager,
+            permissions=self.permissions,
+            memory=self.memory,
+            audit=self.audit,
+            router=self.router,
+        )
 
     # ------------------------------------------------------------- registration
     def register(self, spec: ToolSpec) -> None:
@@ -73,6 +91,8 @@ class ToolRegistry:
         spec = self._tools.get(name)
         if spec is None:
             return {"status": "error", "tool": name, "summary": f"Unknown tool '{name}'.", "data": {}}
+        if ctx is None:
+            ctx = self._default_ctx()
 
         decision = self.permissions.check_tool(spec, approved=approved)
         if not decision["allowed"]:
