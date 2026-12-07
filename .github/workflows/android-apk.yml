@@ -1,11 +1,13 @@
 name: Android APK
 
-# Builds a debug-signed APK for the JARVIS companion and uploads it as a
-# downloadable artifact. Run it from the Actions tab, or let it run on every
-# change under android/.
+# Builds a debug-signed APK for the JARVIS companion and publishes it two ways:
+#   1. a workflow artifact (requires being logged into GitHub to download), and
+#   2. a GitHub Release asset with a stable public URL, so the APK can be
+#      downloaded from a phone or laptop without signing in.
 #
-# The APK installs on any Android 8.0+ phone. It is debug-signed, which is fine
-# for personal sideloading; add a release keystore before publishing to a store.
+# The APK installs on any Android 8.0+ (API 26) phone. It is debug-signed, which
+# is fine for personal sideloading; add a release keystore before publishing to
+# a store.
 
 on:
   workflow_dispatch:
@@ -13,6 +15,9 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -29,8 +34,30 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # The ubuntu-latest image already ships an Android SDK. Configuring that
+      # one directly is more reliable than installing a second copy, which is
+      # what previously failed on every run.
+      - name: Configure Android SDK
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK" ]; then
+            echo "No preinstalled Android SDK found at $SDK" >&2
+            exit 1
+          fi
+          echo "Using Android SDK at $SDK"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+          SDKMGR="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMGR" ]; then
+            echo "sdkmanager not found at $SDKMGR" >&2
+            ls "$SDK" >&2
+            exit 1
+          fi
+
+          # Licenses must be accepted before packages can be installed.
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          "$SDKMGR" "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -40,16 +67,34 @@ jobs:
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Name the APK with the commit
+      - name: Name the APK
         run: |
           mkdir -p ../dist
           cp app/build/outputs/apk/debug/app-debug.apk \
+             "../dist/JARVIS-companion.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk \
              "../dist/JARVIS-companion-${GITHUB_SHA::7}.apk"
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: JARVIS-companion-apk
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 90
+
+      # A stable public URL, e.g.
+      # https://github.com/<owner>/<repo>/releases/download/apk-latest/JARVIS-companion.apk
+      - name: Publish APK release asset
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-latest"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "JARVIS companion APK (latest build)" \
+              --notes "Debug-signed APK for the JARVIS Android companion. Installs on Android 8.0+. Pair it with the desktop app by scanning the QR code in the JARVIS Devices screen."
+          fi
+          gh release upload "$TAG" ../dist/JARVIS-companion.apk --clobber
+          gh release upload "$TAG" ../dist/JARVIS-companion-*.apk --clobber

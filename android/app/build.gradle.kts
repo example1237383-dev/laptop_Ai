@@ -55,7 +55,12 @@ dependencies {
     // Networking: HTTP for pairing + REST, WebSocket for the live device channel
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // QR pairing
+    // Coroutines: MainActivity uses Dispatchers/withContext directly, so declare
+    // it explicitly instead of relying on a transitive Compose dependency.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // QR pairing (zxing-android-embedded supplies ScanContract + CaptureActivity)
+    implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.google.zxing:core:3.5.3")
 
