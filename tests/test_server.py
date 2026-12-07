@@ -43,14 +43,18 @@ def test_read_only_tool_runs_without_confirmation(client, jarvis_env):
 
 
 def test_dangerous_tool_requires_confirmation_then_denies(client, jarvis_env):
-    target = str(jarvis_env.get().roots[0] / "jarvis-test-folder")
-    pending = client.post("/api/tools/create_folder", json={"args": {"path": target}}).json()
+    root = jarvis_env.get().roots[0]
+    root.mkdir(parents=True, exist_ok=True)
+    victim = root / "jarvis-delete-me.txt"
+    victim.write_text("keep me", encoding="utf-8")
+
+    pending = client.post("/api/tools/delete_file", json={"args": {"path": str(victim)}}).json()
     assert pending["status"] == "needs_confirmation"
     assert pending["token"]
 
     denied = client.post("/api/confirm", json={"token": pending["token"], "approve": False}).json()
     assert denied.get("status") in {"denied", "cancelled"}
-    assert not (jarvis_env.get().roots[0] / "jarvis-test-folder").exists()
+    assert victim.exists()
 
 
 def test_emergency_stop_blocks_actions(client, jarvis_env):
